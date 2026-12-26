@@ -175,3 +175,4 @@ CLIENT_URL=http://localhost:5173
 ## License
 
 MIT
+AI-assisted civic grievance redressal system. Work in progress.
