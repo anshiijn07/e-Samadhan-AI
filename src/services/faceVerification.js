@@ -21,12 +21,16 @@ const detectorOptions = () =>
       new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: MIN_DETECTION_SCORE });
 
 function withTimeout(promise, ms, label) {
+      let timeoutId;
+
       return Promise.race([
             promise,
-            new Promise((_, reject) =>
-                  setTimeout(() => reject(new Error(`${label} timed out after ${ms / 1000}s`)), ms)
-            ),
-      ]);
+            new Promise((_, reject) => {
+                  timeoutId = setTimeout(() => {
+                        reject(new Error(`${label} timed out after ${ms / 1000}s`));
+                  }, ms);
+            }),
+      ]).finally(() => clearTimeout(timeoutId));
 }
 
 export const isModelsLoaded = () => modelsLoaded;
@@ -91,22 +95,61 @@ export const loadModels = async (onProgress) => {
       return loadPromise;
 };
 
+
 export const loadImage = (src) =>
       new Promise((resolve, reject) => {
+            if (!src || typeof src !== 'string') {
+                  reject(new Error('Invalid image source.'));
+                  return;
+            }
+
             const img = new Image();
             img.crossOrigin = 'anonymous';
+
             img.onload = () => resolve(img);
-            img.onerror = () => reject(new Error('Failed to load image'));
+
+            img.onerror = () => {
+                  reject(new Error('Unable to load image. Please try another image.'));
+            };
+
             img.src = src;
       });
 
+
+
 export const fileToImage = (file) =>
       new Promise((resolve, reject) => {
+            if (!file) {
+                  reject(new Error('No image file selected.'));
+                  return;
+            }
+
+            const allowedTypes = ['image/jpeg', 'image/png'];
+
+            if (!allowedTypes.includes(file.type)) {
+                  reject(new Error('Only JPG and PNG images are allowed.'));
+                  return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                  reject(new Error('Image size must be less than 5 MB.'));
+                  return;
+            }
+
             const reader = new FileReader();
-            reader.onload = (e) => loadImage(e.target.result).then(resolve).catch(reject);
-            reader.onerror = () => reject(new Error('Failed to read file'));
+
+            reader.onload = (e) => {
+                  loadImage(e.target.result)
+                        .then(resolve)
+                        .catch(reject);
+            };
+
+            reader.onerror = () =>
+                  reject(new Error('Failed to read image file.'));
+
             reader.readAsDataURL(file);
       });
+
 
 async function detectSingleFaceDescriptor(imageElement) {
       const detections = await faceapi
@@ -190,6 +233,9 @@ export const verifyFaces = async ({ documentFile, selfieBase64, onStep }) => {
 
       onStep?.('Comparing faces...');
       const result = compareFaces(docResult.descriptor, selfieResult.descriptor);
+      if (!Number.isFinite(result.distance) || !Number.isFinite(result.score)) {
+      throw new Error('Face comparison failed. Please try again.');
+}
 
       return {
             matched: result.matched,
