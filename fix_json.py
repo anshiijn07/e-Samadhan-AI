@@ -23,18 +23,32 @@ def fix_translation_file(file_path):
         print("Found pattern 3")
         content = content.replace('  }\n}\n},\n"chatbot": {', '  },\n  "chatbot": {')
     
-    # Write the fixed content
-    with open(file_path, 'w', encoding='utf-8') as f:
-        f.write(content)
     
-    # Try to parse to verify it's valid JSON
+    # Validate the updated content before overwriting
     try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            json.load(f)
+        json.loads(content)
+    except json.JSONDecodeError as e:
+        print(f"✗ Invalid JSON in {file_path}: {e}")
+        return False
+
+    # Create a backup before modifying the original file
+    backup_path = file_path + ".bak"
+
+    try:
+        if not os.path.exists(backup_path):
+            with open(backup_path, 'w', encoding='utf-8') as backup:
+                backup.write(
+                    open(file_path, 'r', encoding='utf-8').read()
+                )
+
+        with open(file_path, 'w', encoding='utf-8') as f:
+            f.write(content)
+
         print(f"✓ {file_path} is now valid JSON")
         return True
-    except json.JSONDecodeError as e:
-        print(f"✗ {file_path} still has JSON error: {e}")
+
+    except OSError as e:
+        print(f"✗ Could not update {file_path}: {e}")
         return False
 
 # Fix both files
