@@ -2,7 +2,7 @@ import React, { Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { AuthProvider } from './context/AuthContext';
-import { ProtectedRoute, RoleRoute, PublicRoute, AdminPublicRoute, AdminRoleRoute } from './components/auth/ProtectedRoute';
+import { RoleRoute, PublicRoute, AdminPublicRoute, AdminRoleRoute } from './components/auth/ProtectedRoute';
 import RoutePageLoader from './components/ui/PageLoader';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import ChatbotProvider from './components/Chatbot/ChatbotProvider';
